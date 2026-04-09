@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerShell 执行策略配置完全指南</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: #f0f2f5;
+            color: #1e293b;
+            padding: 2rem 1rem;
+            line-height: 1.5;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        header {
+            background: linear-gradient(135deg, #0b3b5f, #1b4f7a);
+            color: white;
+            padding: 2rem 2.5rem;
+        }
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.3px;
+        }
+        header p {
+            font-size: 1rem;
+            opacity: 0.85;
+            max-width: 800px;
+        }
+        .badge {
+            background: #ffd966;
+            color: #2d3e50;
+            display: inline-block;
+            padding: 0.2rem 0.8rem;
+            border-radius: 30px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-top: 0.8rem;
+        }
+        .content {
+            padding: 2rem 2.5rem;
+        }
+        h2 {
+            font-size: 1.7rem;
+            margin: 1.5rem 0 1rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 3px solid #e2e8f0;
+            color: #0f3b5c;
+        }
+        h2:first-of-type {
+            margin-top: 0;
+        }
+        h3 {
+            font-size: 1.3rem;
+            margin: 1.2rem 0 0.6rem;
+            color: #1e4a76;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        h4 {
+            font-size: 1.1rem;
+            margin: 1rem 0 0.4rem;
+            color: #2c3e66;
+        }
+        code {
+            background: #1e2a3a;
+            color: #e2e8f0;
+            padding: 0.2rem 0.5rem;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 0.9rem;
+        }
+        pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 1rem 1.3rem;
+            border-radius: 16px;
+            overflow-x: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.45;
+            margin: 0.8rem 0;
+            box-shadow: inset 0 0 0 1px #334155;
+        }
+        pre code {
+            background: transparent;
+            padding: 0;
+            color: inherit;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.2rem 0;
+            background: #f8fafc;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        th {
+            background: #eef2ff;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #1e293b;
+            border-bottom: 1px solid #cbd5e1;
+        }
+        td {
+            padding: 10px 15px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        .note {
+            background: #fef9e3;
+            border-left: 5px solid #f59e0b;
+            padding: 1rem 1.2rem;
+            border-radius: 14px;
+            margin: 1.2rem 0;
+        }
+        .warning {
+            background: #fee2e2;
+            border-left: 5px solid #dc2626;
+            padding: 1rem 1.2rem;
+            border-radius: 14px;
+            margin: 1.2rem 0;
+        }
+        .success {
+            background: #e0f2fe;
+            border-left: 5px solid #0284c7;
+        }
+        .scope-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 1rem 1.5rem;
+            margin: 1rem 0;
+            transition: 0.1s ease;
+        }
+        footer {
+            background: #f1f5f9;
+            padding: 1.2rem 2.5rem;
+            font-size: 0.85rem;
+            color: #475569;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+        }
+        a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+        @media (max-width: 700px) {
+            .content { padding: 1.5rem; }
+            header { padding: 1.5rem; }
+            pre { font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🔧 PowerShell 执行策略配置完全指南</h1>
+        <p>解决 “无法加载脚本，因为在此系统上禁止运行脚本” 错误 · 全面覆盖 Set-ExecutionPolicy 所有方法</p>
+        <div class="badge">适用于 Windows PowerShell 5.1+ 及 PowerShell 7+</div>
+    </header>
+    <div class="content">
+        <h2>📌 执行策略是什么？</h2>
+        <p>PowerShell 执行策略是一个安全功能，用于控制 PowerShell 加载配置文件和运行脚本的条件。默认策略 <code>Restricted</code> 会阻止任何脚本运行，导致 <code>yarn -v</code>、<code>pnpm -v</code> 等命令（实际调用 .ps1 脚本）失败。</p>
+        <div class="note">
+            ✔️ 修改执行策略 <strong>不会改变 Windows 安全边界</strong>，仅影响 PowerShell 脚本执行权限。推荐使用 <code>RemoteSigned</code> 或 <code>AllSigned</code>。
+        </div>
+
+        <h2>📖 所有修改执行策略的方法</h2>
+        <p>以下整理了 <strong>6 种主流方式</strong>：<strong>Set-ExecutionPolicy 命令（不同作用域）</strong>、<strong>组策略</strong>、<strong>注册表</strong>、<strong>仅当前会话临时修改</strong>、<strong>通过 PowerShell 启动参数</strong> 以及 <strong>使用 GPO 首选项</strong>。其中命令方式最常用。</p>
+
+        <h3>1️⃣ Set-ExecutionPolicy 命令（推荐）</h3>
+        <p>基本语法：<code>Set-ExecutionPolicy &lt;策略名称&gt; [-Scope &lt;作用域&gt;]</code>。可用策略：<strong>Restricted</strong>, <strong>RemoteSigned</strong>, <strong>AllSigned</strong>, <strong>Unrestricted</strong>, <strong>Bypass</strong>, <strong>Undefined</strong>。</p>
+        
+        <h4>🎯 不同作用域详解</h4>
+        <div class="scope-card">
+            <strong>▪️ LocalMachine (默认)</strong> — 影响计算机所有用户，<span style="color:#b91c1c;">需要管理员权限</span>。<br>
+            <code>Set-ExecutionPolicy RemoteSigned -Scope LocalMachine</code>
+        </div>
+        <div class="scope-card">
+            <strong>▪️ CurrentUser</strong> — 仅影响当前 Windows 用户，<strong>不需要管理员权限</strong>（最安全方便）。<br>
+            <code>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</code>
+        </div>
+        <div class="scope-card">
+            <strong>▪️ Process</strong> — 仅对当前 PowerShell 会话生效，关闭窗口后失效（适合临时测试）。<br>
+            <code>Set-ExecutionPolicy Bypass -Scope Process</code>
+        </div>
+        <div class="scope-card">
+            <strong>▪️ MachinePolicy</strong> / <strong>UserPolicy</strong> — 由组策略设置，只读不可直接通过命令修改（见组策略方法）。
+        </div>
+
+        <h4>📋 常用策略对比</h4>
+        <table>
+            <thead>
+                <tr><th>策略名称</th><th>描述</th><th>推荐场景</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><code>Restricted</code></td><td>不允许任何脚本运行（默认）</td><td>极高安全环境，无需脚本</td></tr>
+                <tr><td><code>RemoteSigned</code></td><td>本地脚本可运行；从互联网下载的脚本需数字签名</td><td><strong>✅ 开发/日常推荐</strong></td></tr>
+                <tr><td><code>AllSigned</code></td><td>所有脚本（包括本地）必须有受信任签名</td><td>企业受控环境</td></tr>
+                <tr><td><code>Bypass</code></td><td>无任何限制，不阻止脚本，不显示警告</td><td>自动化、CI/CD 脚本</td></tr>
+                <tr><td><code>Unrestricted</code></td><td>所有脚本可运行，但外来脚本提示确认</td><td>较旧兼容性（不推荐）</td></tr>
+            </tbody>
+        </table>
+
+        <div class="note">
+            💡 <strong>解决 yarn 等工具报错的最佳实践</strong>：以<strong>普通用户</strong>身份执行 <code>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</code> 即可，无需管理员权限，不影响系统其他用户。
+        </div>
+
+        <h3>2️⃣ 通过组策略（GPO）统一管理（域/本地策略）</h3>
+        <p>适合企业批量管理或需要强制执行策略。配置路径：<br>
+        <code>计算机配置 → 管理模板 → Windows 组件 → Windows PowerShell</code> → 启用 <strong>“启用脚本执行”</strong>，并选择所需的执行策略。</p>
+        <ul>
+            <li>启用后策略优先级高于 <code>Set-ExecutionPolicy</code> 命令，并锁定无法通过 PowerShell 更改。</li>
+            <li>本地组策略编辑器：运行 <code>gpedit.msc</code>（Windows 专业版/企业版）。</li>
+        </ul>
+        <pre><code># 查看是否为组策略锁定执行策略
+Get-ExecutionPolicy -List
+# 若 MachinePolicy 或 UserPolicy 显示策略值，表示由组策略强制管理</code></pre>
+
+        <h3>3️⃣ 注册表直接修改执行策略</h3>
+        <p>适用于脚本化部署或无法使用 PowerShell 命令的极端环境。注册表路径：</p>
+        <ul>
+            <li><strong>LocalMachine</strong>：<code>HKLM\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell</code>，键名 <code>ExecutionPolicy</code></li>
+            <li><strong>CurrentUser</strong>：<code>HKCU\SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell</code>，键名 <code>ExecutionPolicy</code></li>
+        </ul>
+        <pre><code># 示例：通过 reg 命令设置当前用户策略为 RemoteSigned
+reg add "HKCU\Software\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell" /v ExecutionPolicy /t REG_SZ /d RemoteSigned /f</code></pre>
+        <div class="warning">
+            ⚠️ 直接修改注册表可能造成不一致，且不会自动刷新到当前会话。建议优先使用 <code>Set-ExecutionPolicy</code>。
+        </div>
+
+        <h3>4️⃣ 临时绕过策略（仅当前会话 / 单条命令）</h3>
+        <p>不修改系统设置，直接执行脚本或启动时临时允许。</p>
+        <h4>🔹 方式 A：PowerShell 启动参数绕过</h4>
+        <pre><code>powershell.exe -ExecutionPolicy Bypass -File "C:\script.ps1"</code></pre>
+        <h4>🔹 方式 B：当前会话内临时设置</h4>
+        <pre><code>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+# 之后在当前窗口可以运行任何脚本，关闭窗口后恢复原策略</code></pre>
+        <h4>🔹 方式 C：单行命令直接运行（不修改策略）</h4>
+        <pre><code>powershell -Command "& { Set-ExecutionPolicy Bypass -Scope Process; yarn -v }"</code></pre>
+
+        <h3>5️⃣ 使用 PowerShell 配置文件（$PROFILE）动态设定</h3>
+        <p>若希望每次打开 PowerShell 自动设定某策略（不建议频繁修改），可在 <code>$PROFILE</code> 中加入 <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force</code>。但会重复执行，效率较低。</p>
+
+        <h3>6️⃣ 通过 Windows 开发者设置（适用于 Windows 11/10）</h3>
+        <p>在 <strong>“设置 → 隐私和安全性 → 开发者选项”</strong> 中，开启 <strong>“PowerShell 执行策略”</strong> 下的“允许本地 PowerShell 脚本而不签名” (等同于 RemoteSigned)。此方法仅影响当前用户。</p>
+
+        <h2>🔍 查看当前执行策略</h2>
+        <pre><code># 显示所有作用域的有效策略
+Get-ExecutionPolicy -List
+
+# 显示当前会话生效的策略（按优先级合并）
+Get-ExecutionPolicy
+
+# 更详细的信息（包括组策略来源）
+Get-ExecutionPolicy -List | Format-Table -AutoSize</code></pre>
+
+        <h2>⚙️ 常见问题与解决方案</h2>
+        <div class="scope-card">
+            <strong>❌ 错误：UnauthorizedAccess / 禁止运行脚本</strong><br>
+            ✅ 解决：使用 <code>Set-ExecutionPolicy RemoteSigned -Scope CurrentUser</code> 后重启 PowerShell。
+        </div>
+        <div class="scope-card">
+            <strong>❌ 即使设置了 RemoteSigned 仍然报错？</strong><br>
+            ✅ 可能由组策略锁定：运行 <code>gpresult /H gp.html</code> 查看生效策略；或检查 <code>Get-ExecutionPolicy -List</code> 中 MachinePolicy/UserPolicy 是否为 Restricted。
+        </div>
+        <div class="scope-card">
+            <strong>❌ 没有管理员权限，无法修改 LocalMachine 策略</strong><br>
+            ✅ 务必使用 <code>-Scope CurrentUser</code>，无需管理员且立刻生效。
+        </div>
+        <div class="warning">
+            🛡️ 安全提示：切勿将执行策略设为 <code>Unrestricted</code> 或 <code>Bypass</code> 并永久应用到全局，除非在严格隔离的环境。
+        </div>
+
+        <h2>📊 方法汇总一览表</h2>
+        <table>
+            <thead><tr><th>方法</th><th>适用范围</th><th>是否需要管理员</th><th>持久性</th></tr></thead>
+            <tbody>
+                <tr><td><code>Set-ExecutionPolicy -Scope CurrentUser</code></td><td>当前用户</td><td>❌ 否</td><td>✅ 永久</td></tr>
+                <tr><td><code>Set-ExecutionPolicy -Scope LocalMachine</code></td><td>所有用户</td><td>✅ 是</td><td>✅ 永久</td></tr>
+                <tr><td><code>Set-ExecutionPolicy -Scope Process</code></td><td>当前进程</td><td>❌ 否</td><td>❌ 临时</td></tr>
+                <tr><td>组策略 (GPO)</td><td>计算机/用户</td><td>✅ 需域/本地管理员</td><td>✅ 永久且强制</td></tr>
+                <tr><td>注册表直接修改</td><td>当前用户/本机</td><td>依项而定</td><td>✅ 永久</td></tr>
+                <tr><td><code>powershell -ExecutionPolicy Bypass</code></td><td>单次调用</td><td>❌ 否</td><td>❌ 仅该命令</td></tr>
+                <tr><td>Windows 开发者选项</td><td>当前用户</td><td>❌ 否</td><td>✅ 永久</td></tr>
+            </tbody>
+        </table>
+
+        <h2>🧪 实操案例：修复 yarn / pnpm / npm 脚本报错</h2>
+        <p>当你在 PowerShell 中运行 <code>yarn -v</code> 看到类似 <strong>“因为在此系统上禁止运行脚本”</strong>，背后的实质是 PowerShell 禁止执行 <code>yarn.ps1</code> 脚本。</p>
+        <pre><code># 步骤1（推荐无管理员）
+Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned -Force
+
+# 步骤2 关闭当前终端，重新打开 PowerShell
+yarn -v    # 正常显示版本号</code></pre>
+        <p>同样适用于 <code>pnpm</code>、<code>npm</code>（某些全局包会生成 .ps1 包装器）以及自定义的 .ps1 脚本。</p>
+
+        <div class="success">
+            💎 <strong>最佳实践总结</strong>：个人开发机 → <code>RemoteSigned -Scope CurrentUser</code>；CI/CD 自动化 → 启动参数 <code>-ExecutionPolicy Bypass</code>；企业环境 → 组策略部署 <code>AllSigned</code> 或 <code>RemoteSigned</code>。
+        </div>
+        <div class="note">
+            📚 参考文档：<a href="https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/set-executionpolicy" target="_blank">Microsoft 官方 Set-ExecutionPolicy 文档</a>  |  about_Execution_Policies
+        </div>
+    </div>
+    <footer>
+        🖥️ 适用于 Windows PowerShell 5.1 / PowerShell 7+  |  最后更新：2026-04-09  |  自由分享 · 解决脚本执行受限问题
+    </footer>
+</div>
+</body>
+</html>
